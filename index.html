@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz de Inglés – Práctica para el parcial</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1d2433; --muted:#667085;
+    --primary:#3b5bdb; --primary-soft:#e7ecff;
+    --ok:#2b8a3e; --ok-soft:#e6f6ea; --bad:#c92a2a; --bad-soft:#fdecec;
+    --border:#e3e7ef; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12151c; --card:#1b2029; --text:#e8ecf3; --muted:#9aa4b5;
+      --primary:#7c95ff; --primary-soft:#232c45;
+      --ok:#5cd17a; --ok-soft:#173222; --bad:#ff7b7b; --bad-soft:#3a1c1c;
+      --border:#2a3140;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+  header h1{font-size:1.6rem;margin:8px 0 4px}
+  header p{margin:0 0 16px;color:var(--muted)}
+  .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tab{border:1px solid var(--border);background:var(--card);color:var(--text);padding:8px 14px;border-radius:999px;cursor:pointer;font-size:.95rem}
+  .tab.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+  .meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.9rem;margin-bottom:10px}
+  .tag{background:var(--primary-soft);color:var(--primary);padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600}
+  .bar{height:6px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:18px}
+  .bar>div{height:100%;background:var(--primary);width:0;transition:width .3s}
+  .prompt{font-size:1.15rem;font-weight:600;margin:0 0 16px}
+  .opts{display:grid;gap:10px}
+  .opt{text-align:left;border:1.5px solid var(--border);background:transparent;color:var(--text);padding:12px 14px;border-radius:10px;cursor:pointer;font-size:1rem;transition:border-color .15s,background .15s}
+  .opt:hover:not(:disabled){border-color:var(--primary)}
+  .opt.correct{border-color:var(--ok);background:var(--ok-soft)}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .opt:disabled{cursor:default}
+  .feedback{margin-top:16px;padding:12px 14px;border-radius:10px;display:none}
+  .feedback.ok{display:block;background:var(--ok-soft)}
+  .feedback.bad{display:block;background:var(--bad-soft)}
+  .feedback strong{display:block;margin-bottom:4px}
+  .hint{margin-top:12px;color:var(--muted);font-size:.92rem;display:none}
+  .actions{display:flex;gap:10px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}
+  .btn{border:none;background:var(--primary);color:#fff;padding:10px 18px;border-radius:10px;cursor:pointer;font-size:1rem;font-weight:600}
+  .btn.ghost{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .result{text-align:center}
+  .score{font-size:3rem;font-weight:800;color:var(--primary);margin:8px 0}
+  .review{text-align:left;margin-top:20px}
+  .review-item{border-top:1px solid var(--border);padding:12px 0}
+  .review-item .q{font-weight:600}
+  .review-item .a-ok{color:var(--ok)}
+  .review-item .a-bad{color:var(--bad)}
+  /* Flashcards */
+  .flash{min-height:260px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;text-align:center;user-select:none}
+  .flash .side-label{color:var(--muted);font-size:.85rem;margin-bottom:10px}
+  .flash .answer{font-size:1.25rem;font-weight:700;color:var(--ok);margin-bottom:10px}
+  /* Teoría */
+  table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:.95rem}
+  th,td{border:1px solid var(--border);padding:8px;text-align:left}
+  th{background:var(--primary-soft)}
+  .theory h2{font-size:1.15rem;margin:18px 0 6px}
+  .theory h2:first-child{margin-top:0}
+  .formula{background:var(--primary-soft);padding:8px 12px;border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:.9rem;margin:6px 0}
+  .hidden{display:none}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🇬🇧 Quiz de Inglés</h1>
+    <p>Práctica para el parcial: pronombres, to be, presente simple y continuo, posesivos, demostrativos y Question &amp; Answer.</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="quiz">📝 Quiz</button>
+    <button class="tab" data-view="flash">🃏 Tarjetas</button>
+    <button class="tab" data-view="theory">📚 Resumen</button>
+  </nav>
+
+  <!-- QUIZ -->
+  <section id="view-quiz">
+    <div class="card" id="quizCard">
+      <div class="meta"><span id="qCount"></span><span class="tag" id="qTopic"></span></div>
+      <div class="bar"><div id="progress"></div></div>
+      <p class="prompt" id="qPrompt"></p>
+      <div class="opts" id="qOpts"></div>
+      <div class="hint" id="qHint"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <div class="actions">
+        <button class="btn ghost" id="hintBtn">💡 Pista</button>
+        <button class="btn" id="nextBtn" disabled>Siguiente →</button>
+      </div>
+    </div>
+    <div class="card result hidden" id="resultCard">
+      <h2>¡Terminaste!</h2>
+      <div class="score" id="scoreText"></div>
+      <p id="scoreMsg"></p>
+      <div class="actions" style="justify-content:center">
+        <button class="btn" id="restartBtn">🔄 Repetir (orden aleatorio)</button>
+        <button class="btn ghost" id="wrongBtn">❌ Practicar solo las que erré</button>
+      </div>
+      <div class="review" id="review"></div>
+    </div>
+  </section>
+
+  <!-- FLASHCARDS -->
+  <section id="view-flash" class="hidden">
+    <div class="card flash" id="flashCard">
+      <div class="side-label" id="flashLabel"></div>
+      <div id="flashContent"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="prevFlash">← Anterior</button>
+      <span id="flashCount" style="align-self:center;color:var(--muted)"></span>
+      <button class="btn" id="nextFlash">Siguiente →</button>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:.9rem">Tocá la tarjeta para darla vuelta.</p>
+  </section>
+
+  <!-- TEORÍA -->
+  <section id="view-theory" class="hidden">
+    <div class="card theory">
+      <h2>Pronombres personales + To Be</h2>
+      <table>
+        <tr><th>Pronombre</th><th>To Be</th><th>Negativo</th></tr>
+        <tr><td>I (yo)</td><td>am</td><td>am not</td></tr>
+        <tr><td>He / She / It</td><td>is</td><td>isn't</td></tr>
+        <tr><td>You / We / They</td><td>are</td><td>aren't</td></tr>
+      </table>
+
+      <h2>Pronombres posesivos</h2>
+      <table>
+        <tr><th>Personal</th><th>Adjetivo posesivo (+ sustantivo)</th><th>Pronombre posesivo (solo)</th></tr>
+        <tr><td>I</td><td>my</td><td>mine</td></tr>
+        <tr><td>You</td><td>your</td><td>yours</td></tr>
+        <tr><td>He</td><td>his</td><td>his</td></tr>
+        <tr><td>She</td><td>her</td><td>hers</td></tr>
+        <tr><td>It</td><td>its</td><td>—</td></tr>
+        <tr><td>We</td><td>our</td><td>ours</td></tr>
+        <tr><td>They</td><td>their</td><td>theirs</td></tr>
+      </table>
+      <p>Ej: <em>My brother is tall.</em> · <em>Their house is big.</em> · <em>This book is mine.</em></p>
+
+      <h2>Presente Simple (rutinas)</h2>
+      <div class="formula">(+) Sujeto + verbo (+S con He/She/It)</div>
+      <div class="formula">(−) Sujeto + don't / doesn't + verbo base</div>
+      <div class="formula">(?) Do / Does + sujeto + verbo base + ?</div>
+      <p>Pistas: every day, usually, always, sometimes, never.</p>
+
+      <h2>Presente Continuo (ahora)</h2>
+      <div class="formula">(+) Sujeto + am/is/are + verbo-ING</div>
+      <div class="formula">(−) Sujeto + am not/isn't/aren't + verbo-ING</div>
+      <div class="formula">(?) Am/Is/Are + sujeto + verbo-ING + ?</div>
+      <p>Se le añade el <strong>to be</strong> + <strong>-ING</strong>. Pistas: now, right now, at the moment, Look!, Listen!</p>
+
+      <h2>Question &amp; Answer (respuestas cortas)</h2>
+      <p>Se responde con el <strong>mismo auxiliar</strong> de la pregunta:</p>
+      <p><em>Are you a student?</em> → Yes, I am. / No, I'm not.<br>
+         <em>Does he play?</em> → Yes, he does. / No, he doesn't.<br>
+         <em>Is she cooking?</em> → Yes, she is. / No, she isn't.</p>
+
+      <h2>This / That / These / Those</h2>
+      <table>
+        <tr><th></th><th>Cerca</th><th>Lejos</th></tr>
+        <tr><td>Singular (is)</td><td>This</td><td>That</td></tr>
+        <tr><td>Plural (are)</td><td>These</td><td>Those</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer>Hecho para practicar · Fabrizio Rizzardi</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  {t:"Pronombres",p:'¿Qué pronombre reemplaza a "The cars"?',o:["It","They","We","He"],c:1,h:"¿Es uno o son varios?",e:'"The cars" es plural. Para cualquier plural (personas, animales o cosas) se usa THEY, nunca IT.'},
+  {t:"Pronombres",p:'¿Qué pronombre reemplaza a "My sister and I"?',o:["They","She","We","You"],c:2,h:'Fijate el "and I".',e:'Cuando aparece "and I", el grupo te incluye a vos, entonces es WE (nosotros).'},
+  {t:"Pronombres",p:'¿Qué pronombre se usa para "The dog"?',o:["He","It","They","I"],c:1,h:"¿Es una persona?",e:"Para UNA cosa o UN animal se usa IT."},
+  {t:"To Be",p:'Completá: "My parents ___ at home."',o:["am","is","are","be"],c:2,h:"My parents = They",e:"My parents = They, y con They se usa ARE. (I → am / He, She, It → is / You, We, They → are)."},
+  {t:"To Be",p:'¿Cómo se dice "Tengo 20 años"?',o:["I have 20 years.","I am 20 years old.","I has 20 years old.","I is 20 years."],c:1,h:"La edad no se 'tiene'.",e:'En inglés la edad se dice con el verbo TO BE: I am 20 years old. Nunca con "have".'},
+  {t:"Negativo",p:'Pasá a NEGATIVO: "She is happy."',o:["She doesn't happy.","She no is happy.","She isn't happy.","She don't is happy."],c:2,h:"El to be no necesita do/does.",e:"Con el to be solo se agrega NOT después del verbo: is + not = isn't."},
+  {t:"Negativo",p:'Pasá a NEGATIVO: "He plays football."',o:["He doesn't plays football.","He doesn't play football.","He don't play football.","He isn't play football."],c:1,h:"¿Qué le pasa a la S del verbo?",e:"Con He/She/It se usa DOESN'T y el verbo pierde la S (doesn't ya la tiene): plays → play."},
+  {t:"Negativo",p:'Pasá a NEGATIVO: "We live in Jujuy."',o:["We doesn't live in Jujuy.","We aren't live in Jujuy.","We don't live in Jujuy.","We not live in Jujuy."],c:2,h:"We va con do.",e:"Con I, You, We, They se usa DON'T + verbo base."},
+  {t:"Pregunta",p:'Pasá a PREGUNTA: "John likes pizza."',o:["Does John likes pizza?","Do John like pizza?","Is John like pizza?","Does John like pizza?"],c:3,h:"John = He",e:"John = He, entonces DOES al principio, y el verbo vuelve a la base (likes → like)."},
+  {t:"Presente Continuo",p:"¿Qué se le añade a una oración para pasarla a PRESENTE CONTINUO?",o:["Do/Does + verbo base","Verbo TO BE (am/is/are) + verbo terminado en -ING","Solo una S al verbo","Will + verbo"],c:1,h:"Son dos ingredientes.",e:"El presente continuo tiene DOS ingredientes: am/is/are + verbo con -ING. Ej: He plays → He is playing."},
+  {t:"Presente Continuo",p:"¿Cuándo se usa el presente continuo?",o:["Para rutinas y hábitos","Para acciones que están pasando ahora mismo","Para acciones del pasado","Para hechos que siempre son verdad"],c:1,h:"Pensá en una foto.",e:"Se usa para lo que pasa AHORA. Pistas: now, right now, at the moment, Look!, Listen!"},
+  {t:"Presente Continuo",p:'Convertí a presente continuo: "I work."',o:["I working.","I am work.","I am working.","I is working."],c:2,h:"I va con am.",e:"Hacen falta los dos ingredientes: am (para I) + working."},
+  {t:"Presente Continuo",p:'¿Cuál es el -ING correcto de "run" y "dance"?',o:["runing / danceing","running / dancing","running / danceing","runing / dancing"],c:1,h:"Una duplica, la otra pierde la E.",e:"Run (consonante-vocal-consonante) duplica: running. Dance termina en E muda: se borra → dancing."},
+  {t:"Simple vs Continuo",p:"¿Cuál es la diferencia entre presente simple y continuo?",o:["El simple es para ahora y el continuo para rutinas","El simple es para rutinas/hábitos (do/does, S) y el continuo para lo que pasa ahora (am/is/are + ING)","No hay diferencia","El continuo es para el pasado"],c:1,h:"Rutina vs. ahora.",e:"Simple = rutina (every day, usually, always). Continuo = ahora (now, at the moment, Look!). Ej: I play tennis every day / I am playing tennis now."},
+  {t:"Simple vs Continuo",p:'Elegí: "Look! The baby ___."',o:["cries","is crying","cry","crying"],c:1,h:"Buscá la palabra pista.",e:'"Look!" indica que pasa ahora → presente continuo: is crying.'},
+  {t:"Simple vs Continuo",p:'Elegí: "My father ___ in an office every day."',o:["work","is working","works","working"],c:2,h:"every day = rutina",e:'"every day" = rutina → presente simple. My father = He → se agrega S: works.'},
+  {t:"Tipo de oración",p:'¿Qué tipo de oración es "They aren\'t studying."?',o:["Afirmativa, presente simple","Negativa, presente continuo","Pregunta, presente continuo","Negativa, presente simple"],c:1,h:"Fijate el -ING y el n't.",e:"Tiene aren't (negación) + verbo con -ING → negativa en presente continuo."},
+  {t:"Tipo de oración",p:'¿Qué tipo de oración es "Does she eat meat?"',o:["Pregunta, presente simple","Pregunta, presente continuo","Negativa, presente simple","Afirmativa, presente simple"],c:0,h:"Mirá cómo empieza.",e:"Empieza con el auxiliar DOES y termina con ? → pregunta en presente simple."},
+  {t:"Pregunta",p:'Pasá a PREGUNTA: "You are reading a book."',o:["Do you reading a book?","Are you read a book?","Are you reading a book?","You are reading a book?"],c:2,h:"El -ING nunca se va.",e:"En el continuo, el to be pasa al principio y el -ING se queda: Are you reading a book?"},
+  {t:"Posesivos",p:'¿Cuál es el adjetivo posesivo de "she"?',o:["his","her","its","hers"],c:1,h:"Va antes del sustantivo.",e:"I→my, you→your, he→his, she→her, it→its, we→our, they→their. (Hers va solo, sin sustantivo)."},
+  {t:"Posesivos",p:"¿Qué oración usa bien un posesivo?",o:["This is me book.","This is my book.","This is I book.","This is mine book."],c:1,h:"Mine va solo.",e:'El adjetivo posesivo va ANTES del sustantivo: my book. "Mine" va solo: This book is mine.'},
+  {t:"Posesivos",p:'Completá: "Peter and Mary love ___ dog."',o:["his","her","their","our"],c:2,h:"Son dos personas.",e:"Peter and Mary = They → posesivo THEIR (de ellos)."},
+  {t:"Posesivos",p:'Completá: "That car isn\'t yours, it\'s ___." (de él)',o:["his","him","he","hers"],c:0,h:"De él.",e:"Pronombres posesivos (van solos): mine, yours, his, hers, ours, theirs. De él = HIS."},
+  {t:"Question & Answer",p:'Respuesta corta correcta a "Are you a student?"',o:["Yes, you are.","Yes, I do.","Yes, I am.","Yes, I is."],c:2,h:"Mismo auxiliar que la pregunta.",e:'Question = pregunta; Answer = respuesta. Se responde con el MISMO auxiliar: Are you...? → Yes, I am / No, I\'m not. (Si te preguntan "you", respondés con "I").'},
+  {t:"Question & Answer",p:'Respuesta corta para "Does Tom study art?"',o:["No, he isn't.","No, he doesn't.","No, he don't.","No, Tom not."],c:1,h:"Mirá el auxiliar.",e:"La pregunta usa DOES, así que la respuesta también: Yes, he does / No, he doesn't."},
+  {t:"WH-Questions",p:'Elegí: "___ do you live?" → In Jujuy.',o:["When","Who","Where","Why"],c:2,h:"La respuesta es un lugar.",e:"La respuesta es un lugar → WHERE (dónde)."},
+  {t:"Demostrativos",p:'Tenés una manzana en la mano: "___ apple is delicious."',o:["This","That","These","Those"],c:0,h:"Una y cerca.",e:"Es UNA (singular) y está CERCA → THIS."},
+  {t:"Demostrativos",p:'Señalás pájaros en el cielo: "Look at ___ birds!"',o:["this","these","that","those"],c:3,h:"Varios y lejos.",e:"Son VARIOS (plural) y están LEJOS → THOSE."},
+  {t:"Demostrativos",p:'Tenés zapatos puestos: "___ shoes are new."',o:["This","These","That","Those"],c:1,h:"Varios y cerca.",e:"Plural + cerca → THESE. This/That usan IS; These/Those usan ARE."},
+  {t:"Corregir error",p:'Encontrá el error: "Where do she lives?"',o:["Where does she live?","Where does she lives?","Where do she live?","Where is she live?"],c:0,h:"Hay dos errores.",e:"Con she va DOES (no do), y con does el verbo pierde la S: live."}
+];
+
+const OK_MSGS=["¡Bien!","¡Exacto!","¡Correcto!","¡Muy bien!","¡Perfecto!"];
+const BAD_MSGS=["Casi.","No del todo.","Ojo con esta.","Revisalo."];
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+let deck=[], idx=0, score=0, answers=[];
+
+function buildDeck(list){
+  return list.map(q=>{
+    const order=shuffle(q.o.map((_,i)=>i));
+    return {...q, opts:order.map(i=>q.o[i]), correct:order.indexOf(q.c)};
+  });
+}
+
+function startQuiz(list, random){
+  deck=buildDeck(random?shuffle(list):list);
+  idx=0; score=0; answers=[];
+  $("resultCard").classList.add("hidden");
+  $("quizCard").classList.remove("hidden");
+  render();
+}
+
+function render(){
+  const q=deck[idx];
+  $("qCount").textContent=`Pregunta ${idx+1} de ${deck.length}`;
+  $("qTopic").textContent=q.t;
+  $("progress").style.width=(idx/deck.length*100)+"%";
+  $("qPrompt").textContent=q.p;
+  $("qHint").style.display="none";
+  $("qHint").textContent="💡 "+q.h;
+  $("qFeedback").className="feedback";
+  $("nextBtn").disabled=true;
+  $("nextBtn").textContent= idx===deck.length-1 ? "Ver resultado" : "Siguiente →";
+  $("hintBtn").disabled=false;
+  const box=$("qOpts"); box.innerHTML="";
+  q.opts.forEach((text,i)=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.textContent=text;
+    b.onclick=()=>choose(i);
+    box.appendChild(b);
+  });
+}
+
+function choose(i){
+  const q=deck[idx], btns=[...$("qOpts").children];
+  btns.forEach(b=>b.disabled=true);
+  btns[q.correct].classList.add("correct");
+  const ok=i===q.correct;
+  if(ok) score++; else btns[i].classList.add("wrong");
+  answers.push({q, chosen:q.opts[i], ok});
+  const fb=$("qFeedback");
+  const msg= ok ? OK_MSGS[idx%OK_MSGS.length] : BAD_MSGS[idx%BAD_MSGS.length];
+  fb.className="feedback "+(ok?"ok":"bad");
+  fb.innerHTML=`<strong>${msg}</strong>${q.e}`;
+  $("nextBtn").disabled=false; $("hintBtn").disabled=true;
+}
+
+function next(){
+  if(idx<deck.length-1){idx++;render();}
+  else showResult();
+}
+
+function showResult(){
+  $("quizCard").classList.add("hidden");
+  $("resultCard").classList.remove("hidden");
+  const pct=Math.round(score/deck.length*100);
+  $("scoreText").textContent=`${score}/${deck.length}`;
+  $("scoreMsg").textContent= pct>=90?"¡Excelente! Estás listo para el parcial 🎉":pct>=70?"¡Muy bien! Repasá las que fallaste 💪":pct>=50?"Vas bien, seguí practicando 📚":"Repasá el resumen y volvé a intentarlo 🔁";
+  const wrong=answers.filter(a=>!a.ok);
+  $("wrongBtn").style.display= wrong.length?"inline-block":"none";
+  $("review").innerHTML = wrong.length ? "<h3>Las que erraste</h3>"+wrong.map(a=>`
+    <div class="review-item">
+      <div class="q">${a.q.p}</div>
+      <div class="a-bad">Tu respuesta: ${a.chosen}</div>
+      <div class="a-ok">Correcta: ${a.q.o[a.q.c]}</div>
+      <div style="color:var(--muted);font-size:.92rem">${a.q.e}</div>
+    </div>`).join("") : "";
+}
+
+$("nextBtn").onclick=next;
+$("hintBtn").onclick=()=>{$("qHint").style.display="block";};
+$("restartBtn").onclick=()=>startQuiz(QUESTIONS,true);
+$("wrongBtn").onclick=()=>startQuiz(answers.filter(a=>!a.ok).map(a=>a.q),true);
+
+/* Flashcards */
+let fIdx=0, flipped=false;
+function renderFlash(){
+  const q=QUESTIONS[fIdx];
+  $("flashCount").textContent=`${fIdx+1} / ${QUESTIONS.length}`;
+  if(!flipped){
+    $("flashLabel").textContent="PREGUNTA · "+q.t;
+    $("flashContent").innerHTML=`<p class="prompt">${q.p}</p>`;
+  }else{
+    $("flashLabel").textContent="RESPUESTA";
+    $("flashContent").innerHTML=`<div class="answer">${q.o[q.c]}</div><p style="color:var(--muted)">${q.e}</p>`;
+  }
+}
+$("flashCard").onclick=()=>{flipped=!flipped;renderFlash();};
+$("nextFlash").onclick=()=>{fIdx=(fIdx+1)%QUESTIONS.length;flipped=false;renderFlash();};
+$("prevFlash").onclick=()=>{fIdx=(fIdx-1+QUESTIONS.length)%QUESTIONS.length;flipped=false;renderFlash();};
+
+/* Tabs */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");
+  ["quiz","flash","theory"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==t.dataset.view));
+});
+
+startQuiz(QUESTIONS,false);
+renderFlash();
+</script>
+</body>
+</html>
